@@ -2,8 +2,10 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   HOME_CONTENT,
   MEDIA_PUBLICATIONS,
+  MediaPublicationItem,
   SUPPORTERS_LIST,
   UPCOMING_EVENTS,
+  UpcomingEventItem,
 } from '../data/ngoData';
 import { SITE_CONFIG } from '../config/siteConfig';
 import {
@@ -109,14 +111,21 @@ export interface OrgSettings {
   customLogoDataUrl?: string;
 }
 
+export interface RotatoryConfig {
+  enabled: boolean;
+  intervalSeconds: number;
+  heading: string;
+}
+
 export interface SiteContentState {
   welcome: string;
   mission: string;
   vision: string;
   executiveCommittee: { role: string; name: string }[];
   advisoryBoard: { name: string; affiliation: string }[];
-  upcomingEvents: typeof UPCOMING_EVENTS;
-  mediaPublications: typeof MEDIA_PUBLICATIONS;
+  upcomingEvents: UpcomingEventItem[];
+  mediaPublications: MediaPublicationItem[];
+  rotatoryConfig: RotatoryConfig;
   bank: BankSettings;
   orgSettings: OrgSettings;
   partnerIntro: string;
@@ -160,6 +169,7 @@ interface PortalContextValue {
       newPassword?: string;
     }
   ) => { ok: boolean; message: string };
+  deleteProfile: (targetUserId: string) => { ok: boolean; message: string };
   updateOwnBio: (bio: string) => void;
   updateSiteContent: (patch: Partial<SiteContentState>) => void;
   resetSiteContent: () => void;
@@ -210,6 +220,11 @@ const DEFAULT_SITE_CONTENT: SiteContentState = {
   advisoryBoard: SITE_CONFIG.leadership.advisoryBoard,
   upcomingEvents: UPCOMING_EVENTS,
   mediaPublications: MEDIA_PUBLICATIONS,
+  rotatoryConfig: {
+    enabled: true,
+    intervalSeconds: 4,
+    heading: 'Current Events & Community Highlights',
+  },
   bank: {
     accountName: SITE_CONFIG.bankAndUpi.accountName,
     bankName: SITE_CONFIG.bankAndUpi.bankName,
@@ -824,6 +839,28 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
   };
 
+  const deleteProfile = (targetUserId: string) => {
+    if (!currentUser?.rights.admin) {
+      return { ok: false, message: 'Only Admins can delete user profiles.' };
+    }
+    if (targetUserId === currentUser.id) {
+      return { ok: false, message: 'You cannot delete your own active Admin account.' };
+    }
+    const target = profiles.find((p) => p.id === targetUserId);
+    if (!target) {
+      return { ok: false, message: 'Profile not found.' };
+    }
+
+    setProfiles((prev) => prev.filter((p) => p.id !== targetUserId));
+    if (supabase) {
+      supabase.from('profiles').delete().eq('id', targetUserId).then();
+    }
+    return {
+      ok: true,
+      message: `Deleted profile "${target.fullName}" (@${target.username}).`,
+    };
+  };
+
   const updateSiteContent = (patch: Partial<SiteContentState>) => {
     setSiteContent((prev) => {
       const next = { ...prev, ...patch };
@@ -921,6 +958,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         registerProfile,
         updateProfileRights,
         updateCredentials,
+        deleteProfile,
         updateOwnBio,
         updateSiteContent,
         resetSiteContent,

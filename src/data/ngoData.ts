@@ -297,13 +297,44 @@ export const ABOUT_CONTENT = {
     'Our society is powered by dedicated volunteers including students, professionals, doctors, teachers, and retired individuals who actively support field activities, logistics, and outreach programs.',
 };
 
-export const UPCOMING_EVENTS = [
+export interface MediaAttachment {
+  id: string;
+  kind: 'image' | 'video';
+  url: string;
+  caption?: string;
+}
+
+export interface UpcomingEventItem {
+  id: string;
+  title: string;
+  dates: string;
+  venue: string;
+  tag: string;
+  description: string;
+  guidelines: string[];
+  showInRotatory?: boolean;
+  media?: MediaAttachment[];
+}
+
+export interface MediaPublicationItem {
+  id: string;
+  type: string;
+  date: string;
+  title: string;
+  summary: string;
+  readTime: string;
+  highlights: string[];
+  media?: MediaAttachment[];
+}
+
+export const UPCOMING_EVENTS: UpcomingEventItem[] = [
   {
     id: 'south-bengal-fair',
     title: 'South Bengal Health, Education and Cultural Fair',
     dates: '20 – 22 December (Annual Edition)',
     venue: 'Tilak Maidan, Durgapur',
     tag: 'Flagship Event',
+    showInRotatory: true,
     description:
       'Three-day community confluence featuring free multi-specialty health checkup camps, student career & scholarship desks, heritage Dharmamangal performances, awareness stalls, and CSR partner showcases.',
     guidelines: [
@@ -312,6 +343,20 @@ export const UPCOMING_EVENTS = [
       'School students participating in art, debate, or music contests must register 48 hours in advance.',
       'CSR & community stall inquiries welcome via official email or phone.',
     ],
+    media: [
+      {
+        id: 'ev-m-1',
+        kind: 'image',
+        url: '/images/cultural-welfare.jpg',
+        caption: 'South Bengal Fair — Cultural & Community Welfare Convergence',
+      },
+      {
+        id: 'ev-m-2',
+        kind: 'image',
+        url: '/images/health-camp.jpg',
+        caption: 'Free Specialist Health Check-Up & Medicine Desk',
+      },
+    ],
   },
   {
     id: 'winter-blanket-clothes',
@@ -319,11 +364,20 @@ export const UPCOMING_EVENTS = [
     dates: 'December – January',
     venue: 'A-Zone, Slum Clusters & Nearby Villages, Durgapur',
     tag: 'Welfare Drive',
+    showInRotatory: true,
     description:
       'Volunteer-led field distribution of winter blankets, warm garments, and essential kits for elderly citizens, daily wage earners, and orphanages.',
     guidelines: [
       'Clean, sorted clothing and new winter blankets accepted at our A-Zone office.',
       'Volunteers meet at 8:30 AM at Registered Office for field team dispatch.',
+    ],
+    media: [
+      {
+        id: 'ev-m-3',
+        kind: 'image',
+        url: '/images/hero-community.jpg',
+        caption: 'Volunteer Outreach & Clothes Distribution Drive',
+      },
     ],
   },
   {
@@ -332,11 +386,20 @@ export const UPCOMING_EVENTS = [
     dates: 'January (Weekend Outreach)',
     venue: 'Community Playgrounds, Durgapur',
     tag: 'Youth & Sports',
+    showInRotatory: true,
     description:
       'Kabaddi, football, cricket matches, drawing sessions, and mental wellness mentoring for children from underserved neighborhoods.',
     guidelines: [
       'Sports kits and refreshments provided free to all registered young participants.',
       'Coaches and physical education volunteers encouraged to join.',
+    ],
+    media: [
+      {
+        id: 'ev-m-4',
+        kind: 'image',
+        url: '/images/education-drive.jpg',
+        caption: 'Youth Engagement & Learning Mentoring',
+      },
     ],
   },
 ];
@@ -425,7 +488,7 @@ export const SUPPORTERS_LIST = [
   { name: 'NIT Durgapur', group: 'Academic Advisory' },
 ];
 
-export const MEDIA_PUBLICATIONS = [
+export const MEDIA_PUBLICATIONS: MediaPublicationItem[] = [
   {
     id: 'fair-coverage',
     type: 'Press Coverage',
@@ -438,6 +501,14 @@ export const MEDIA_PUBLICATIONS = [
       'Over 1,200 residents received free medical consultations and medicines.',
       'Cultural evenings showcased Dharmamangal folklore alongside youth talent competitions.',
       'Civic officials, hospital leadership, and banking partners visited awareness stalls.',
+    ],
+    media: [
+      {
+        id: 'pub-m-1',
+        kind: 'image',
+        url: '/images/cultural-welfare.jpg',
+        caption: 'Cultural stage and community gathering highlights',
+      },
     ],
   },
   {

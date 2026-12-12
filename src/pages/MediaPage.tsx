@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, CheckCircle2, FileText, Newspaper, Sparkles, X } from 'lucide-react';
 import { MEDIA_PUBLICATIONS } from '../data/ngoData';
 import { usePortal } from '../context/PortalContext';
+import { MediaGalleryStrip } from '../components/MediaViewer';
 
 export const MediaPage: React.FC = () => {
   const { siteContent } = usePortal();
@@ -75,6 +76,11 @@ export const MediaPage: React.FC = () => {
                   {item.title}
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{item.summary}</p>
+                {item.media && item.media.length > 0 && (
+                  <div className="mt-4">
+                    <MediaGalleryStrip media={item.media} title={item.title} heightClass="h-48" />
+                  </div>
+                )}
               </div>
 
               <div className="mt-6 flex items-center justify-between border-t border-[#E8E2D9] pt-4">
@@ -119,6 +125,15 @@ export const MediaPage: React.FC = () => {
               {activeArticle.title}
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">{activeArticle.summary}</p>
+            {activeArticle.media && activeArticle.media.length > 0 && (
+              <div className="mt-4">
+                <MediaGalleryStrip
+                  media={activeArticle.media}
+                  title={activeArticle.title}
+                  heightClass="h-56"
+                />
+              </div>
+            )}
 
             <div className="mt-5 space-y-2.5 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F5] p-5">
               <p className="text-xs font-bold text-[#14213D] uppercase">Key Takeaways</p>

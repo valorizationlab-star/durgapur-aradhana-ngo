@@ -33,8 +33,9 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { ABOUT_CONTENT, HOME_CONTENT, PageId } from '../data/ngoData';
+import { ABOUT_CONTENT, HOME_CONTENT, MediaAttachment, PageId } from '../data/ngoData';
 import { SITE_CONFIG } from '../config/siteConfig';
+import { MediaAttachmentsEditor } from '../components/MediaAttachmentsEditor';
 import {
   BankSettings,
   MembershipTier,
@@ -64,6 +65,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
     logout,
     updateProfileRights,
     updateCredentials,
+    deleteProfile,
     updateOwnBio,
     updateSiteContent,
     resetSiteContent,
@@ -91,6 +93,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
     newPassword: '',
   });
   const [adminUserMsg, setAdminUserMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
   // Content Editor state drafts
   const [welcomeDraft, setWelcomeDraft] = useState(siteContent.welcome);
@@ -98,6 +101,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
   const [visionDraft, setVisionDraft] = useState(siteContent.vision);
   const [execDraft, setExecDraft] = useState(siteContent.executiveCommittee);
   const [advisoryDraft, setAdvisoryDraft] = useState(siteContent.advisoryBoard);
+  const [rotatoryDraft, setRotatoryDraft] = useState(siteContent.rotatoryConfig);
   const [bankDraft, setBankDraft] = useState<BankSettings>(siteContent.bank);
   const [orgDraft, setOrgDraft] = useState<OrgSettings>(siteContent.orgSettings);
   const [partnerIntroDraft, setPartnerIntroDraft] = useState(siteContent.partnerIntro);
@@ -109,11 +113,16 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
   const [newEventDates, setNewEventDates] = useState('');
   const [newEventVenue, setNewEventVenue] = useState('');
   const [newEventDesc, setNewEventDesc] = useState('');
+  const [newEventRotatory, setNewEventRotatory] = useState(true);
+  const [newEventMedia, setNewEventMedia] = useState<MediaAttachment[]>([]);
+  const [editingEventMediaId, setEditingEventMediaId] = useState<string | null>(null);
 
   // New publication draft
   const [newPubTitle, setNewPubTitle] = useState('');
   const [newPubType, setNewPubType] = useState('Press Coverage');
   const [newPubSummary, setNewPubSummary] = useState('');
+  const [newPubMedia, setNewPubMedia] = useState<MediaAttachment[]>([]);
+  const [editingPubMediaId, setEditingPubMediaId] = useState<string | null>(null);
 
   // Transactions filter & manual log state
   const [txSearch, setTxSearch] = useState('');
@@ -244,8 +253,10 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
           dates: newEventDates.trim() || 'Upcoming',
           venue: newEventVenue.trim() || 'Durgapur',
           tag: 'CMS Added',
+          showInRotatory: newEventRotatory,
           description: newEventDesc.trim() || 'Community welfare event announced via CMS.',
           guidelines: ['Open community participation. Contact official desk for details.'],
+          media: newEventMedia,
         },
         ...siteContent.upcomingEvents,
       ],
@@ -254,7 +265,9 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
     setNewEventDates('');
     setNewEventVenue('');
     setNewEventDesc('');
-    setContentSavedMsg('New event published to Events page!');
+    setNewEventRotatory(true);
+    setNewEventMedia([]);
+    setContentSavedMsg('New event & media published to Events page and Home Rotatory!');
     setTimeout(() => setContentSavedMsg(null), 2500);
   };
 
@@ -271,13 +284,15 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
           summary: newPubSummary.trim(),
           readTime: '2 min read',
           highlights: ['Published directly via Durgapur Aradhana CMS Portal.'],
+          media: newPubMedia,
         },
         ...siteContent.mediaPublications,
       ],
     });
     setNewPubTitle('');
     setNewPubSummary('');
-    setContentSavedMsg('New article published to Media & Publications!');
+    setNewPubMedia([]);
+    setContentSavedMsg('New article & media published to Media & Publications!');
     setTimeout(() => setContentSavedMsg(null), 2500);
   };
 
@@ -1153,7 +1168,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                         </div>
                       </div>
 
-                      {/* Admin Actions Row: Edit Name / Username / Password */}
+                      {/* Admin Actions Row: Edit Name / Username / Password + Delete Profile */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E2D9] pt-3">
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -1176,6 +1191,39 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                             <RefreshCw className="h-3.5 w-3.5" />
                             Quick Reset Password
                           </button>
+
+                          {prof.id !== currentUser.id &&
+                            (confirmDeleteUserId === prof.id ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const res = deleteProfile(prof.id);
+                                    setAdminUserMsg(res);
+                                    setConfirmDeleteUserId(null);
+                                  }}
+                                  className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+                                >
+                                  Confirm Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteUserId(null)}
+                                  className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200"
+                                >
+                                  Cancel
+                                </button>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteUserId(prof.id)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Delete Profile
+                              </button>
+                            ))}
                         </div>
                         <span className="text-[11px] text-slate-400">
                           Joined {prof.joinedAt}
@@ -1892,7 +1940,86 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
               </button>
             </form>
 
-            {/* Events & Media Quick Publishers */}
+            {/* Home Current Events Rotatory Carousel Control Panel */}
+            <div className="rounded-3xl border border-[#CBE1F2] bg-white p-7 shadow-2xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold tracking-wider text-[#1B78B4] uppercase">
+                    Home Page Rotatory System
+                  </span>
+                  <h2 className="mt-1 font-display text-2xl font-bold text-[#14213D]">
+                    Current Events Image / Video Carousel Settings
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Controls the auto-rotating Current Events showcase on the Home Page using
+                    images and videos attached to Upcoming Events below.
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#FAF8F5] px-4 py-2 text-xs font-bold text-[#14213D] ring-1 ring-[#E8E2D9]">
+                  <input
+                    type="checkbox"
+                    checked={rotatoryDraft.enabled}
+                    onChange={(e) =>
+                      setRotatoryDraft({ ...rotatoryDraft, enabled: e.target.checked })
+                    }
+                    className="h-4 w-4 accent-[#E85D1A]"
+                  />
+                  <span>Enable Home Rotatory Carousel</span>
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Rotatory Section Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={rotatoryDraft.heading}
+                    onChange={(e) =>
+                      setRotatoryDraft({ ...rotatoryDraft, heading: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 py-2 text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Auto-Rotate Interval (Seconds)
+                  </label>
+                  <select
+                    value={rotatoryDraft.intervalSeconds}
+                    onChange={(e) =>
+                      setRotatoryDraft({
+                        ...rotatoryDraft,
+                        intervalSeconds: Number(e.target.value) || 4,
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 py-2 text-sm font-semibold"
+                  >
+                    <option value={3}>3 seconds</option>
+                    <option value={4}>4 seconds</option>
+                    <option value={6}>6 seconds</option>
+                    <option value={8}>8 seconds</option>
+                    <option value={10}>10 seconds</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  updateSiteContent({ rotatoryConfig: rotatoryDraft });
+                  setContentSavedMsg('Home Event Rotatory settings updated!');
+                  setTimeout(() => setContentSavedMsg(null), 2500);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#14213D] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1B78B4]"
+              >
+                <Save className="h-4 w-4" />
+                <span>Save Rotatory Settings</span>
+              </button>
+            </div>
+
+            {/* Events & Media Quick Publishers (with Multi-Image/Video Support) */}
             <div className="grid gap-8 lg:grid-cols-2">
               <div className="rounded-3xl border border-[#E8E2D9] bg-white p-7 shadow-2xs">
                 <h3 className="flex items-center gap-2 font-display text-xl font-bold text-[#14213D]">
@@ -1931,39 +2058,105 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                     placeholder="Event description..."
                     className="w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 py-2.5 text-sm"
                   />
+
+                  <MediaAttachmentsEditor
+                    items={newEventMedia}
+                    onChange={setNewEventMedia}
+                    label="Event Images / Videos (One or Multiple)"
+                  />
+
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={newEventRotatory}
+                      onChange={(e) => setNewEventRotatory(e.target.checked)}
+                      className="h-4 w-4 accent-[#E85D1A]"
+                    />
+                    <span>Show in Home Page Current Events Rotatory Carousel</span>
+                  </label>
+
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#14213D] px-5 py-2.5 text-xs font-bold text-white"
+                    className="rounded-xl bg-[#14213D] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1B78B4]"
                   >
-                    Add Event
+                    Publish Event
                   </button>
                 </form>
 
-                <div className="mt-5 space-y-2 border-t border-[#E8E2D9] pt-4">
+                <div className="mt-5 space-y-2.5 border-t border-[#E8E2D9] pt-4">
                   <p className="text-xs font-bold text-slate-500 uppercase">
                     Live Events ({siteContent.upcomingEvents.length})
                   </p>
                   {siteContent.upcomingEvents.map((ev) => (
                     <div
                       key={ev.id}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF8F5] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] p-3 text-xs space-y-2"
                     >
-                      <span className="font-semibold text-[#14213D]">{ev.title}</span>
-                      {siteContent.upcomingEvents.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-bold text-[#14213D]">{ev.title}</span>
+                          <span className="ml-2 text-[11px] text-slate-500">
+                            ({ev.media?.length ?? 0} media)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#1B78B4] ring-1 ring-[#E8E2D9]">
+                            <input
+                              type="checkbox"
+                              checked={ev.showInRotatory !== false}
+                              onChange={(e) =>
+                                updateSiteContent({
+                                  upcomingEvents: siteContent.upcomingEvents.map((item) =>
+                                    item.id === ev.id
+                                      ? { ...item, showInRotatory: e.target.checked }
+                                      : item
+                                  ),
+                                })
+                              }
+                              className="h-3 w-3 accent-[#E85D1A]"
+                            />
+                            Home Rotatory
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingEventMediaId(editingEventMediaId === ev.id ? null : ev.id)
+                            }
+                            className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-bold text-[#14213D] ring-1 ring-[#E8E2D9] hover:bg-[#EDF6FC]"
+                          >
+                            {editingEventMediaId === ev.id ? 'Close Media' : 'Edit Media'}
+                          </button>
+                          {siteContent.upcomingEvents.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSiteContent({
+                                  upcomingEvents: siteContent.upcomingEvents.filter(
+                                    (item) => item.id !== ev.id
+                                  ),
+                                })
+                              }
+                              className="text-rose-600 hover:text-rose-800"
+                              title="Remove event"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {editingEventMediaId === ev.id && (
+                        <MediaAttachmentsEditor
+                          items={ev.media || []}
+                          onChange={(nextMedia) =>
                             updateSiteContent({
-                              upcomingEvents: siteContent.upcomingEvents.filter(
-                                (item) => item.id !== ev.id
+                              upcomingEvents: siteContent.upcomingEvents.map((item) =>
+                                item.id === ev.id ? { ...item, media: nextMedia } : item
                               ),
                             })
                           }
-                          className="text-rose-600 hover:text-rose-800"
-                          title="Remove event"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                          label="Event Photos & Videos"
+                        />
                       )}
                     </div>
                   ))}
@@ -2002,39 +2195,78 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                     placeholder="Summary..."
                     className="w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 py-2.5 text-sm"
                   />
+
+                  <MediaAttachmentsEditor
+                    items={newPubMedia}
+                    onChange={setNewPubMedia}
+                    label="Report / Story Images or Videos (One or Multiple)"
+                  />
+
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#1B78B4] px-5 py-2.5 text-xs font-bold text-white"
+                    className="rounded-xl bg-[#1B78B4] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#145B8A]"
                   >
                     Publish Article
                   </button>
                 </form>
 
-                <div className="mt-5 space-y-2 border-t border-[#E8E2D9] pt-4">
+                <div className="mt-5 space-y-2.5 border-t border-[#E8E2D9] pt-4">
                   <p className="text-xs font-bold text-slate-500 uppercase">
                     Live Publications ({siteContent.mediaPublications.length})
                   </p>
                   {siteContent.mediaPublications.map((pub) => (
                     <div
                       key={pub.id}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF8F5] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] p-3 text-xs space-y-2"
                     >
-                      <span className="font-semibold text-[#14213D]">{pub.title}</span>
-                      {siteContent.mediaPublications.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-bold text-[#14213D]">{pub.title}</span>
+                          <span className="ml-2 text-[11px] text-slate-500">
+                            ({pub.media?.length ?? 0} media)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingPubMediaId(editingPubMediaId === pub.id ? null : pub.id)
+                            }
+                            className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-bold text-[#14213D] ring-1 ring-[#E8E2D9] hover:bg-[#EDF6FC]"
+                          >
+                            {editingPubMediaId === pub.id ? 'Close Media' : 'Edit Media'}
+                          </button>
+                          {siteContent.mediaPublications.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSiteContent({
+                                  mediaPublications: siteContent.mediaPublications.filter(
+                                    (item) => item.id !== pub.id
+                                  ),
+                                })
+                              }
+                              className="text-rose-600 hover:text-rose-800"
+                              title="Remove publication"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {editingPubMediaId === pub.id && (
+                        <MediaAttachmentsEditor
+                          items={pub.media || []}
+                          onChange={(nextMedia) =>
                             updateSiteContent({
-                              mediaPublications: siteContent.mediaPublications.filter(
-                                (item) => item.id !== pub.id
+                              mediaPublications: siteContent.mediaPublications.map((item) =>
+                                item.id === pub.id ? { ...item, media: nextMedia } : item
                               ),
                             })
                           }
-                          className="text-rose-600 hover:text-rose-800"
-                          title="Remove publication"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                          label="Publication Photos & Videos"
+                        />
                       )}
                     </div>
                   ))}

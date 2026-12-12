@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Calendar, CheckCircle2, MapPin, Quote, Sparkles, X, ZoomIn } from 'lucide-react';
 import { GALLERY_ITEMS, TESTIMONIALS } from '../data/ngoData';
 import { usePortal } from '../context/PortalContext';
+import { MediaGalleryStrip } from '../components/MediaViewer';
 
 export const EventsPage: React.FC = () => {
   const { siteContent } = usePortal();
@@ -67,6 +68,11 @@ export const EventsPage: React.FC = () => {
                     {ev.venue}
                   </span>
                 </div>
+                {ev.media && ev.media.length > 0 && (
+                  <div className="mt-5">
+                    <MediaGalleryStrip media={ev.media} title={ev.title} heightClass="h-56" />
+                  </div>
+                )}
               </div>
 
               <div
