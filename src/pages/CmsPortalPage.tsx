@@ -19,6 +19,7 @@ import {
   Newspaper,
   Plus,
   QrCode,
+  Quote,
   Receipt,
   RefreshCw,
   RotateCcw,
@@ -33,7 +34,13 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { ABOUT_CONTENT, HOME_CONTENT, MediaAttachment, PageId } from '../data/ngoData';
+import {
+  ABOUT_CONTENT,
+  HOME_CONTENT,
+  MediaAttachment,
+  PageId,
+  TESTIMONIALS,
+} from '../data/ngoData';
 import { SITE_CONFIG } from '../config/siteConfig';
 import { MediaAttachmentsEditor } from '../components/MediaAttachmentsEditor';
 import {
@@ -79,6 +86,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
   const [bioDraft, setBioDraft] = useState(currentUser?.bio ?? '');
   const [bioSaved, setBioSaved] = useState(false);
   const [selfNameDraft, setSelfNameDraft] = useState(currentUser?.fullName ?? '');
+  const [selfEmailDraft, setSelfEmailDraft] = useState(currentUser?.email ?? '');
   const [selfUsernameDraft, setSelfUsernameDraft] = useState(currentUser?.username ?? '');
   const [selfPasswordDraft, setSelfPasswordDraft] = useState('');
   const [selfCredFeedback, setSelfCredFeedback] = useState<{ ok: boolean; message: string } | null>(
@@ -89,6 +97,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [adminUserForm, setAdminUserForm] = useState({
     fullName: '',
+    email: '',
     username: '',
     newPassword: '',
   });
@@ -123,6 +132,12 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
   const [newPubSummary, setNewPubSummary] = useState('');
   const [newPubMedia, setNewPubMedia] = useState<MediaAttachment[]>([]);
   const [editingPubMediaId, setEditingPubMediaId] = useState<string | null>(null);
+
+  // New testimonial draft (Admin-only)
+  const [newTestQuote, setNewTestQuote] = useState('');
+  const [newTestAuthor, setNewTestAuthor] = useState('');
+  const [newTestOrg, setNewTestOrg] = useState('');
+  const [newTestType, setNewTestType] = useState('Partner');
 
   // Transactions filter & manual log state
   const [txSearch, setTxSearch] = useState('');
@@ -184,6 +199,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
     e.preventDefault();
     const res = updateCredentials(currentUser.id, {
       fullName: isAdmin ? selfNameDraft : undefined,
+      email: isAdmin ? selfEmailDraft : undefined,
       username: selfUsernameDraft,
       newPassword: selfPasswordDraft.trim() ? selfPasswordDraft : undefined,
     });
@@ -197,6 +213,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
     setEditingUserId(prof.id);
     setAdminUserForm({
       fullName: prof.fullName,
+      email: prof.email,
       username: prof.username,
       newPassword: '',
     });
@@ -207,6 +224,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
     e.preventDefault();
     const res = updateCredentials(targetId, {
       fullName: adminUserForm.fullName,
+      email: adminUserForm.email,
       username: adminUserForm.username,
       newPassword: adminUserForm.newPassword.trim() ? adminUserForm.newPassword : undefined,
     });
@@ -293,6 +311,40 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
     setNewPubSummary('');
     setNewPubMedia([]);
     setContentSavedMsg('New article & media published to Media & Publications!');
+    setTimeout(() => setContentSavedMsg(null), 2500);
+  };
+
+  const handleAddTestimonial = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin || !newTestQuote.trim() || !newTestAuthor.trim()) return;
+    const currentList = siteContent.testimonials ?? TESTIMONIALS;
+    updateSiteContent({
+      testimonials: [
+        {
+          id: `test-${Date.now()}`,
+          quote: newTestQuote.trim(),
+          author: newTestAuthor.trim(),
+          org: newTestOrg.trim() || 'Durgapur Community',
+          type: newTestType.trim() || 'Supporter',
+        },
+        ...currentList,
+      ],
+    });
+    setNewTestQuote('');
+    setNewTestAuthor('');
+    setNewTestOrg('');
+    setNewTestType('Partner');
+    setContentSavedMsg('Client / Partner testimonial added to Home Page!');
+    setTimeout(() => setContentSavedMsg(null), 2500);
+  };
+
+  const handleDeleteTestimonial = (id: string) => {
+    if (!isAdmin) return;
+    const currentList = siteContent.testimonials ?? TESTIMONIALS;
+    updateSiteContent({
+      testimonials: currentList.filter((item) => item.id !== id),
+    });
+    setContentSavedMsg('Testimonial removed from Home Page.');
     setTimeout(() => setContentSavedMsg(null), 2500);
   };
 
@@ -581,7 +633,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
                   All users can update their username and password here. Admins can also update
-                  their own and other users’ account names.
+                  their own and other users’ account names and email addresses.
                 </p>
 
                 {selfCredFeedback && (
@@ -615,12 +667,20 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600">Email</label>
+                      <label className="block text-xs font-semibold text-slate-600">
+                        Email {isAdmin ? '(Editable by Admin)' : '(Admin-managed)'}
+                      </label>
                       <input
                         type="email"
-                        disabled
-                        value={currentUser.email}
-                        className="mt-1 w-full cursor-not-allowed rounded-xl border border-[#E8E2D9] bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500"
+                        required={isAdmin}
+                        disabled={!isAdmin}
+                        value={isAdmin ? selfEmailDraft : currentUser.email}
+                        onChange={(e) => setSelfEmailDraft(e.target.value)}
+                        className={`mt-1 w-full rounded-xl border border-[#E8E2D9] px-3.5 py-2.5 text-sm outline-none ${
+                          isAdmin
+                            ? 'bg-[#FAF8F5] focus:border-[#1B78B4] focus:bg-white'
+                            : 'cursor-not-allowed bg-slate-100 text-slate-500'
+                        }`}
                       />
                     </div>
                   </div>
@@ -1058,7 +1118,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
               <p className="mt-1 text-sm text-slate-600">
                 Toggle <strong>Admin</strong>, <strong>Content Rights</strong>,{' '}
                 <strong>Member</strong>, or <strong>Donor</strong> permissions, and edit or reset any
-                user’s <strong>Name</strong>, <strong>Username</strong>, and{' '}
+                user’s <strong>Name</strong>, <strong>Email</strong>, <strong>Username</strong>, and{' '}
                 <strong>Password</strong>.
               </p>
 
@@ -1181,7 +1241,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                             <KeyRound className="h-3.5 w-3.5 text-[#1B78B4]" />
                             {isEditingThis
                               ? 'Close Editor'
-                              : 'Edit Name / Username / Password'}
+                              : 'Edit Name / Email / Username / Password'}
                           </button>
                           <button
                             type="button"
@@ -1233,7 +1293,7 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                       {isEditingThis && (
                         <form
                           onSubmit={(e) => handleAdminSaveUserCreds(e, prof.id)}
-                          className="grid gap-3 rounded-2xl border border-[#CBE1F2] bg-white p-4 sm:grid-cols-4"
+                          className="grid gap-3 rounded-2xl border border-[#CBE1F2] bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
                         >
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 uppercase">
@@ -1245,6 +1305,20 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                               value={adminUserForm.fullName}
                               onChange={(e) =>
                                 setAdminUserForm({ ...adminUserForm, fullName: e.target.value })
+                              }
+                              className="mt-1 w-full rounded-lg border border-[#E8E2D9] bg-[#FAF8F5] px-3 py-2 text-xs font-semibold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 uppercase">
+                              Profile Email
+                            </label>
+                            <input
+                              type="email"
+                              required
+                              value={adminUserForm.email}
+                              onChange={(e) =>
+                                setAdminUserForm({ ...adminUserForm, email: e.target.value })
                               }
                               className="mt-1 w-full rounded-lg border border-[#E8E2D9] bg-[#FAF8F5] px-3 py-2 text-xs font-semibold"
                             />
@@ -1294,6 +1368,116 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                 })}
               </div>
             </div>
+
+            {/* Admin-Only: Client & Partner Testimonials Manager */}
+            {isAdmin && (
+              <div className="rounded-3xl border border-[#F5D6C3] bg-white p-7 shadow-2xs space-y-5">
+                <div>
+                  <span className="text-xs font-bold tracking-wider text-[#E85D1A] uppercase">
+                    Admin Content Permission
+                  </span>
+                  <h3 className="mt-1 flex items-center gap-2 font-display text-2xl font-bold text-[#14213D]">
+                    <Quote className="h-5 w-5 text-[#E85D1A]" />
+                    Client, Beneficiary &amp; Partner Testimonials
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Add new client or partner testimonials or remove existing ones shown on the Home
+                    Page.
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={handleAddTestimonial}
+                  className="space-y-3 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F5] p-4"
+                >
+                  <p className="text-xs font-bold text-[#14213D] uppercase">
+                    Add New Testimonial
+                  </p>
+                  <textarea
+                    rows={2}
+                    required
+                    value={newTestQuote}
+                    onChange={(e) => setNewTestQuote(e.target.value)}
+                    placeholder="Testimonial quote..."
+                    className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                  />
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      required
+                      value={newTestAuthor}
+                      onChange={(e) => setNewTestAuthor(e.target.value)}
+                      placeholder="Author / Role (e.g. CSR Manager)"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={newTestOrg}
+                      onChange={(e) => setNewTestOrg(e.target.value)}
+                      placeholder="Organization / City (e.g. Canara Bank)"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={newTestType}
+                      onChange={(e) => setNewTestType(e.target.value)}
+                      placeholder="Category (e.g. Partner / Beneficiary)"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#E85D1A] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#C8460C]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Add Testimonial</span>
+                  </button>
+                </form>
+
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold text-slate-500 uppercase">
+                    Live Testimonials ({(siteContent.testimonials ?? TESTIMONIALS).length})
+                  </p>
+                  {(siteContent.testimonials ?? TESTIMONIALS).length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-[#E8E2D9] p-4 text-xs text-slate-500">
+                      No testimonials currently published. Add one above to display it on the Home
+                      Page.
+                    </p>
+                  ) : (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {(siteContent.testimonials ?? TESTIMONIALS).map((t) => (
+                        <div
+                          key={t.id}
+                          className="flex flex-col justify-between rounded-2xl border border-[#E8E2D9] bg-[#FAF8F5] p-4 text-xs"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#E85D1A] ring-1 ring-[#E8E2D9]">
+                                {t.type || 'Partner'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTestimonial(t.id)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50"
+                                title="Delete testimonial"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                Delete
+                              </button>
+                            </div>
+                            <p className="mt-2.5 leading-relaxed text-slate-700">“{t.quote}”</p>
+                          </div>
+                          <div className="mt-3 border-t border-[#E8E2D9] pt-2">
+                            <p className="font-bold text-[#14213D]">{t.author}</p>
+                            <p className="text-[11px] font-medium text-[#1B78B4]">{t.org}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Admin-Only: Organization Contact, Address, Maps & Logo Manager */}
             {isAdmin && (
@@ -2273,6 +2457,116 @@ export const CmsPortalPage: React.FC<CmsPortalPageProps> = ({ onNavigate }) => {
                 </div>
               </div>
             </div>
+
+            {/* Admin-Only: Client & Partner Testimonials Manager */}
+            {isAdmin && (
+              <div className="rounded-3xl border border-[#F5D6C3] bg-white p-7 shadow-2xs space-y-5">
+                <div>
+                  <span className="text-xs font-bold tracking-wider text-[#E85D1A] uppercase">
+                    Admin Content Permission
+                  </span>
+                  <h3 className="mt-1 flex items-center gap-2 font-display text-2xl font-bold text-[#14213D]">
+                    <Quote className="h-5 w-5 text-[#E85D1A]" />
+                    Client, Beneficiary &amp; Partner Testimonials
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Add new client or partner testimonials or remove existing ones shown on the Home
+                    Page.
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={handleAddTestimonial}
+                  className="space-y-3 rounded-2xl border border-[#E8E2D9] bg-[#FAF8F5] p-4"
+                >
+                  <p className="text-xs font-bold text-[#14213D] uppercase">
+                    Add New Testimonial
+                  </p>
+                  <textarea
+                    rows={2}
+                    required
+                    value={newTestQuote}
+                    onChange={(e) => setNewTestQuote(e.target.value)}
+                    placeholder="Testimonial quote..."
+                    className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                  />
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      required
+                      value={newTestAuthor}
+                      onChange={(e) => setNewTestAuthor(e.target.value)}
+                      placeholder="Author / Role (e.g. CSR Manager)"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={newTestOrg}
+                      onChange={(e) => setNewTestOrg(e.target.value)}
+                      placeholder="Organization / City (e.g. Canara Bank)"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={newTestType}
+                      onChange={(e) => setNewTestType(e.target.value)}
+                      placeholder="Category (e.g. Partner / Beneficiary)"
+                      className="w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#E85D1A] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#C8460C]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Add Testimonial</span>
+                  </button>
+                </form>
+
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold text-slate-500 uppercase">
+                    Live Testimonials ({(siteContent.testimonials ?? TESTIMONIALS).length})
+                  </p>
+                  {(siteContent.testimonials ?? TESTIMONIALS).length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-[#E8E2D9] p-4 text-xs text-slate-500">
+                      No testimonials currently published. Add one above to display it on the Home
+                      Page.
+                    </p>
+                  ) : (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {(siteContent.testimonials ?? TESTIMONIALS).map((t) => (
+                        <div
+                          key={t.id}
+                          className="flex flex-col justify-between rounded-2xl border border-[#E8E2D9] bg-[#FAF8F5] p-4 text-xs"
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#E85D1A] ring-1 ring-[#E8E2D9]">
+                                {t.type || 'Partner'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTestimonial(t.id)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50"
+                                title="Delete testimonial"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                Delete
+                              </button>
+                            </div>
+                            <p className="mt-2.5 leading-relaxed text-slate-700">“{t.quote}”</p>
+                          </div>
+                          <div className="mt-3 border-t border-[#E8E2D9] pt-2">
+                            <p className="font-bold text-[#14213D]">{t.author}</p>
+                            <p className="text-[11px] font-medium text-[#1B78B4]">{t.org}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Admin-Only: Organization Contact, Address, Maps & Logo Manager */}
             {isAdmin && (

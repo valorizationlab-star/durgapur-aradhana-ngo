@@ -616,23 +616,32 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
 
         {/* Testimonials */}
-        <div className="mx-auto mt-12 grid max-w-7xl gap-6 px-4 sm:px-6 md:grid-cols-3 lg:px-8">
-          {TESTIMONIALS.slice(0, 3).map((t, i) => (
-            <div
-              key={i}
-              className="flex flex-col justify-between rounded-2xl border border-[#E8E2D9] bg-white p-6 shadow-2xs"
-            >
-              <div>
-                <Quote className="h-7 w-7 text-[#E85D1A]/40" />
-                <p className="mt-3 text-sm leading-relaxed text-slate-700">“{t.quote}”</p>
+        {(siteContent.testimonials ?? TESTIMONIALS).length > 0 && (
+          <div className="mx-auto mt-12 grid max-w-7xl gap-6 px-4 sm:px-6 md:grid-cols-3 lg:px-8">
+            {(siteContent.testimonials ?? TESTIMONIALS).map((t, i) => (
+              <div
+                key={t.id || i}
+                className="flex flex-col justify-between rounded-2xl border border-[#E8E2D9] bg-white p-6 shadow-2xs"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Quote className="h-7 w-7 text-[#E85D1A]/40" />
+                    {t.type && (
+                      <span className="rounded-full bg-[#FAF8F5] px-2.5 py-0.5 text-[10px] font-bold text-[#E85D1A] ring-1 ring-[#E8E2D9]">
+                        {t.type}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-700">“{t.quote}”</p>
+                </div>
+                <div className="mt-5 border-t border-[#E8E2D9] pt-4">
+                  <p className="text-sm font-bold text-[#14213D]">{t.author}</p>
+                  <p className="text-xs font-medium text-[#1B78B4]">{t.org}</p>
+                </div>
               </div>
-              <div className="mt-5 border-t border-[#E8E2D9] pt-4">
-                <p className="text-sm font-bold text-[#14213D]">{t.author}</p>
-                <p className="text-xs font-medium text-[#1B78B4]">{t.org}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

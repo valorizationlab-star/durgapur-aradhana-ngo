@@ -439,8 +439,17 @@ export const GALLERY_ITEMS = [
   },
 ];
 
-export const TESTIMONIALS = [
+export interface TestimonialItem {
+  id: string;
+  quote: string;
+  author: string;
+  org: string;
+  type: string;
+}
+
+export const TESTIMONIALS: TestimonialItem[] = [
   {
+    id: 'test-1',
     quote:
       'Collaborating with Durgapur Aradhana Social Welfare Society has been a fulfilling experience. Their dedication toward community development aligns perfectly with our CSR vision.',
     author: 'CSR Manager',
@@ -448,6 +457,7 @@ export const TESTIMONIALS = [
     type: 'Partner',
   },
   {
+    id: 'test-2',
     quote:
       'We appreciate the professionalism and social commitment shown by the society in executing health camps and awareness programs in remote areas.',
     author: 'Medical Superintendent',
@@ -455,6 +465,7 @@ export const TESTIMONIALS = [
     type: 'Medical Partner',
   },
   {
+    id: 'test-3',
     quote:
       'The cultural initiatives like Dharmamangal not only preserve heritage but inspire community unity. We’re proud to be associated.',
     author: 'Head',
@@ -462,6 +473,7 @@ export const TESTIMONIALS = [
     type: 'Cultural Partner',
   },
   {
+    id: 'test-4',
     quote:
       'Receiving school kits and exam fee support helped my daughter continue her secondary education without interruption. We are deeply grateful to the volunteers.',
     author: 'Parent & Community Beneficiary',

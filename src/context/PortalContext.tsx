@@ -4,6 +4,8 @@ import {
   MEDIA_PUBLICATIONS,
   MediaPublicationItem,
   SUPPORTERS_LIST,
+  TESTIMONIALS,
+  TestimonialItem,
   UPCOMING_EVENTS,
   UpcomingEventItem,
 } from '../data/ngoData';
@@ -126,6 +128,7 @@ export interface SiteContentState {
   upcomingEvents: UpcomingEventItem[];
   mediaPublications: MediaPublicationItem[];
   rotatoryConfig: RotatoryConfig;
+  testimonials: TestimonialItem[];
   bank: BankSettings;
   orgSettings: OrgSettings;
   partnerIntro: string;
@@ -165,6 +168,7 @@ interface PortalContextValue {
     targetUserId: string,
     input: {
       fullName?: string;
+      email?: string;
       username?: string;
       newPassword?: string;
     }
@@ -225,6 +229,7 @@ const DEFAULT_SITE_CONTENT: SiteContentState = {
     intervalSeconds: 4,
     heading: 'Current Events & Community Highlights',
   },
+  testimonials: TESTIMONIALS,
   bank: {
     accountName: SITE_CONFIG.bankAndUpi.accountName,
     bankName: SITE_CONFIG.bankAndUpi.bankName,
@@ -789,6 +794,22 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return { ok: false, message: 'Only Admins can change account holder names.' };
     }
 
+    if (input.email !== undefined) {
+      if (!isAdmin) {
+        return { ok: false, message: 'Only Admins can change profile email addresses.' };
+      }
+      const nextEmail = input.email.trim().toLowerCase();
+      if (!nextEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        return { ok: false, message: 'Please enter a valid email address.' };
+      }
+      const emailConflict = profiles.some(
+        (p) => p.id !== targetUserId && p.email.trim().toLowerCase() === nextEmail
+      );
+      if (emailConflict) {
+        return { ok: false, message: 'Email address is already in use by another profile.' };
+      }
+    }
+
     if (input.username !== undefined) {
       const nextUsername = input.username.trim();
       if (nextUsername.length < 3) {
@@ -812,6 +833,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const updated: UserProfile = {
           ...p,
           fullName: input.fullName !== undefined ? input.fullName.trim() : p.fullName,
+          email: input.email !== undefined ? input.email.trim() : p.email,
           username: input.username !== undefined ? input.username.trim() : p.username,
           password: input.newPassword !== undefined ? input.newPassword : p.password,
         };
