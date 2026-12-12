@@ -1,0 +1,26 @@
+<svg width="64" height="64" viewBox="0 0 220 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dropletGrad" x1="110" y1="12" x2="110" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B8CCE6" />
+      <stop offset="55%" stop-color="#90B4DC" />
+      <stop offset="85%" stop-color="#2B93D1" />
+      <stop offset="100%" stop-color="#1474B5" />
+    </linearGradient>
+    <linearGradient id="arcGrad" x1="110" y1="70" x2="110" y2="205" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1982C4" />
+      <stop offset="65%" stop-color="#58A2D6" />
+      <stop offset="100%" stop-color="#AFC9E8" />
+    </linearGradient>
+  </defs>
+  <path d="M12 72 C14 148, 58 198, 110 198 C162 198, 206 148, 208 72 C201 138, 158 186, 110 186 C62 186, 19 138, 12 72 Z" fill="url(#arcGrad)" />
+  <path d="M27 72 C30 138, 66 184, 110 184 C154 184, 190 138, 193 72 C185 130, 150 172, 110 172 C70 172, 35 130, 27 72 Z" fill="url(#arcGrad)" />
+  <path d="M42 74 C46 130, 75 170, 110 170 C145 170, 174 130, 178 74 C170 122, 143 158, 110 158 C77 158, 50 122, 42 74 Z" fill="url(#arcGrad)" />
+  <path d="M110 12 C110 12, 162 72, 162 114 C162 144, 139 164, 110 164 C81 164, 58 144, 58 114 C58 72, 110 12, 110 12 Z" fill="url(#dropletGrad)" />
+  <path d="M72 68 C82 54, 102 54, 110 58 C118 54, 138 54, 148 68" stroke="#6B4423" stroke-width="4.2" stroke-linecap="round" fill="none" />
+  <rect x="103" y="54" width="14" height="6" rx="2" fill="#E88B28" />
+  <line x1="110" y1="36" x2="110" y2="90" stroke="#4D8CC4" stroke-width="2.4" stroke-linecap="round" />
+  <polygon points="110,28 106,39 114,39" fill="#3B82C4" />
+  <circle cx="110" cy="76" r="7.5" fill="#5A2A14" />
+  <path d="M112 84 L117 58" stroke="#5A2A14" stroke-width="5.5" stroke-linecap="round" />
+  <path d="M101 82 C108 80, 116 82, 119 88 L124 114 C130 120, 136 126, 139 134 C128 138, 117 137, 107 132 L98 139 L78 144 L75 138 L95 123 C96 108, 98 92, 101 82 Z" fill="#F26522" />
+</svg>

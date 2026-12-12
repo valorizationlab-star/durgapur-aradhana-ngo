@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+server/uploads
+server/data/transactions.json
+Durgapur-Aradhana-NGO-UI-Preview.pdf
+*.log
